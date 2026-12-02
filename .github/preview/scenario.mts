@@ -1,7 +1,7 @@
 /**
- * Records .github/preview/preview.gif: a commit made in the Source Control view is followed by an
- * automatic `Xliff Translations` commit of the synced translation files. Run `npm run preview`;
- * needs VS Code, ffmpeg and git (see harness.mjs) and installs XLIFF Sync from the Marketplace.
+ * README preview: a commit made in the Source Control view is followed by an automatic
+ * `Xliff Translations` commit of the synced translation files. Recorded with vscode-readme-preview
+ * by `npm run preview`, which also installs XLIFF Sync, the extension's dependency.
  *
  * XLIFF Sync's default command, Build with Translations, needs the AL compiler and Business Central
  * symbols, so the demo syncs with XLIFF Sync's Synchronize Translation Units instead and ships the
@@ -10,10 +10,10 @@
 
 import path from 'node:path';
 
-import { record } from './harness.mjs';
+import { defineScenario } from 'vscode-readme-preview';
 
 /** The number AL writes into a trans-unit id for a name: FNV-1a over UTF-16LE, offset by int.MaxValue. */
-function alNameHash(name) {
+function alNameHash(name: string): string {
     let hash = 0x811c9dc5 | 0;
     for (let index = 0; index < name.length; index++) {
         const unit = name.charCodeAt(index);
@@ -23,10 +23,11 @@ function alNameHash(name) {
     return String(hash + 2147483647);
 }
 
-const STAGES = ['tables', 'card', 'rating'];
+const STAGES = ['tables', 'card', 'rating'] as const;
+type Stage = typeof STAGES[number];
 
 // [since, object type, object name, member kind, member name, property, source, German translation]
-const UNITS = [
+const UNITS: ReadonlyArray<readonly [Stage, string, string, string, string, string, string, string]> = [
     ['tables', 'Table', 'Contoso Customer', '', '', 'Caption', 'Contoso Customer', 'Contoso-Debitor'],
     ['tables', 'Table', 'Contoso Customer', 'Field', 'No.', 'Caption', 'No.', 'Nr.'],
     ['tables', 'Table', 'Contoso Customer', 'Field', 'Name', 'Caption', 'Name', 'Name'],
@@ -43,10 +44,10 @@ const UNITS = [
     ['tables', 'Table', 'Contoso Setup', 'Field', 'Customer Nos.', 'Caption', 'Customer Nos.', 'Debitorennummern']
 ];
 
-const escapeXml = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** A translation file as the AL compiler writes it: BOM, CRLF, one group of trans-units. */
-function xliff(language, stage) {
+function xliff(language: string, stage: Stage): string {
     const lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">',
@@ -73,7 +74,7 @@ function xliff(language, stage) {
     return '﻿' + lines.join('\r\n');
 }
 
-const CUSTOMER_TABLE = rating => `table 50100 "Contoso Customer"
+const CUSTOMER_TABLE = (rating: boolean): string => `table 50100 "Contoso Customer"
 {
     Caption = 'Contoso Customer';
     DataClassification = CustomerContent;
@@ -111,7 +112,7 @@ ${rating ? `        field(4; Rating; Integer)
 }
 `;
 
-const CUSTOMER_CARD = rating => `page 50100 "Contoso Customer Card"
+const CUSTOMER_CARD = (rating: boolean): string => `page 50100 "Contoso Customer Card"
 {
     Caption = 'Contoso Customer Card';
     PageType = Card;
@@ -178,7 +179,6 @@ const SETUP_TABLE = `table 50101 "Contoso Setup"
 
 const APP_JSON = JSON.stringify({
     id: '6f2a4c1e-8d3b-4a57-9e0f-2b7c5d8e1a90',
-    name: 'Contoso App',
     publisher: 'Contoso',
     version: '1.0.0.0',
     platform: '27.0.0.0',
@@ -191,10 +191,8 @@ const APP_JSON = JSON.stringify({
 const BASE_FILE = 'Translations/Contoso App.g.xlf';
 const GERMAN_FILE = 'Translations/Contoso App.de-DE.xlf';
 
-await record({
-    script: import.meta.url,
+export default defineScenario({
     name: 'xliff-auto-sync',
-    marketplace: ['rvanbekkum.xliff-sync'],
     settings: {
         'xliffAutoSync.syncCommand': 'xliffSync.synchronizeSources',
         'xliffSync.keepEditorOpenAfterSync': false
@@ -224,7 +222,7 @@ await record({
         git(repository, 'push', '-q', '-u', 'origin', 'main');
         return repository;
     },
-    async scenario(vs, { target, git, writeFiles }) {
+    async run(vs, { target, git, writeFiles }) {
         await vs.statusBarItem('main').waitFor({ timeout: 90000 });
         await vs.wait(2000);
 
