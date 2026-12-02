@@ -2,6 +2,8 @@
 
 Keep your XLIFF translation files in sync without thinking about it. After every commit you make in VS Code, XLIFF Auto Sync runs [XLIFF Sync](https://marketplace.visualstudio.com/items?itemName=rvanbekkum.xliff-sync) and commits the updated `.xlf` / `.xliff` files as a separate `Xliff Translations` commit. It is built for AL / Business Central projects and works with any command that updates XLIFF files.
 
+![XLIFF Auto Sync: a commit in the Source Control view is followed by an automatic Xliff Translations commit with the synced translation files](./.github/preview/preview.gif)
+
 ---
 
 ## ✨ Features
